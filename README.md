@@ -9,7 +9,51 @@
   "createdAt": { "$date": "2026-01-01T00:00:00Z" }
 }
 
-(todo) Implémenter la création d'un usager.
+La page d'accueil permet de créer un compte avec une adresse courriel et un mot de
+passe. Le mot de passe est haché avant son stockage et le compte est connecté au
+tableau de bord après sa création.
+
+Avant d'appliquer l'index unique insensible à la casse à une base de données
+existante, normaliser les courriels stockés et résoudre les doublons (y compris
+ceux qui diffèrent par la casse ou les espaces). Par exemple, cette agrégation
+MongoDB liste les courriels dupliqués après normalisation :
+
+```javascript
+db.users.aggregate([
+  { $match: { email: { $type: "string" } } },
+  {
+    $group: {
+      _id: { $toLower: { $trim: { input: "$email" } } },
+      users: { $push: "$_id" },
+      count: { $sum: 1 },
+    },
+  },
+  { $match: { count: { $gt: 1 } } },
+]);
+```
+
+## Budgets existants
+
+Les anciens budgets n'ont pas de propriétaire et restent donc invisibles après
+l'activation de l'isolation. Avant de les réattribuer, choisir le compte qui doit
+en devenir propriétaire. Pour transférer tous les budgets sans propriétaire vers
+ce compte dans `mongosh` :
+
+```javascript
+const account = db.users.findOne(
+  { email: "proprietaire@example.com" },
+  { _id: 1 },
+);
+if (!account) throw new Error("Compte propriétaire introuvable.");
+
+db.budgets.updateMany(
+  { ownerId: { $exists: false } },
+  { $set: { ownerId: account._id.toString() } },
+);
+```
+
+Ne lancer cette migration que si tous les anciens budgets doivent appartenir à ce
+même compte; sinon, attribuer chaque budget au bon `ownerId` individuellement.
 
 ## Lancer le serveur de développement
 

@@ -3,16 +3,9 @@ import Credentials from "next-auth/providers/credentials";
 import { MongoDBAdapter } from "@auth/mongodb-adapter";
 import clientPromise from "@/lib/mongodb-client";
 import { connectToDatabase } from "@/lib/db";
+import { findUserByEmail } from "@/models/user";
+import { normalizeEmail } from "@/lib/email";
 import bcrypt from "bcryptjs";
-import mongoose from "mongoose";
-
-// Modèle Utilisateur pour Mongoose
-const UserSchema = new mongoose.Schema({
-  email: String,
-  password: String,
-  name: String,
-});
-const User = mongoose.models.User || mongoose.model("User", UserSchema);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: MongoDBAdapter(clientPromise),
@@ -24,24 +17,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Mot de passe", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
+        if (
+          typeof credentials?.email !== "string" ||
+          typeof credentials.password !== "string" ||
+          !credentials.email ||
+          !credentials.password
+        ) {
           return null;
         }
 
-        // 1. Connexion BDD
         await connectToDatabase();
 
-        // 2. Recherche utilisateur
-        const user = await User.findOne({ email: credentials.email as string });
+        const user = await findUserByEmail(normalizeEmail(credentials.email));
         if (!user || !user.password) {
           return null;
         }
 
-        // 3. Comparaison du mot de passe hashé
-        const isValid = await bcrypt.compare(
-          credentials.password as string,
-          user.password
-        );
+        const isValid = await bcrypt.compare(credentials.password, user.password);
 
         if (!isValid) {
           return null;
