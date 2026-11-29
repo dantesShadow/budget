@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import type { Budget, PosteBudgetaire } from "@/models/budget";
 import { connectToDatabase } from "@/lib/db";
+import { getCurrentUserId } from "@/lib/current-user";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -58,6 +59,11 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    return Response.json({ error: "Authentification requise." }, { status: 401 });
+  }
+
   const { id } = await params;
 
   if (!/^[a-f\d]{24}$/i.test(id)) {
@@ -159,7 +165,7 @@ export async function PUT(
   const collection = database.connection.collection("budgets");
   const objectId = new ObjectId(id);
   const result = await collection.updateOne(
-    { _id: objectId },
+    { _id: objectId, ownerId: userId },
     { $set: updates }
   );
 
@@ -170,7 +176,10 @@ export async function PUT(
     );
   }
 
-  const updatedBudget = await collection.findOne({ _id: objectId });
+  const updatedBudget = await collection.findOne({
+    _id: objectId,
+    ownerId: userId,
+  });
   if (!updatedBudget) {
     throw new Error("Le budget modifié est introuvable.");
   }

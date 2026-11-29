@@ -1,5 +1,6 @@
 import type { Budget, PosteBudgetaire } from "@/models/budget";
 import { connectToDatabase } from "@/lib/db";
+import { getCurrentUserId } from "@/lib/current-user";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -42,9 +43,14 @@ function normalizePoste(value: unknown): PosteBudgetaire[] {
 }
 
 export async function GET() {
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    return Response.json({ error: "Authentification requise." }, { status: 401 });
+  }
+
   const database = await connectToDatabase();
   const collection = database.connection.collection("budgets");
-  const budgets = await collection.find({}).toArray();
+  const budgets = await collection.find({ ownerId: userId }).toArray();
 
   return Response.json(
     await Promise.all(
@@ -65,7 +71,12 @@ export async function GET() {
 
         if (needsUuidMigration) {
           await collection.updateOne(
-            { _id: budget._id, incomes: storedIncomes, expenses: storedExpenses },
+            {
+              _id: budget._id,
+              ownerId: userId,
+              incomes: storedIncomes,
+              expenses: storedExpenses,
+            },
             { $set: { incomes, expenses } }
           );
         }
@@ -90,6 +101,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    return Response.json({ error: "Authentification requise." }, { status: 401 });
+  }
+
   let body: unknown;
 
   try {
@@ -127,7 +143,12 @@ export async function POST(request: Request) {
   const database = await connectToDatabase();
   const result = await database.connection
     .collection("budgets")
-    .insertOne({ periodName, initialBalance, accountBalance: initialBalance });
+    .insertOne({
+      ownerId: userId,
+      periodName,
+      initialBalance,
+      accountBalance: initialBalance,
+    });
   const budget: Budget = {
     id: result.insertedId.toString(),
     periodName,
