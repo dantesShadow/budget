@@ -4,8 +4,14 @@ import { useActionState, useState } from "react";
 import {
   authenticate,
   registerAccount,
+  type AuthenticationResult,
   type RegistrationResult,
 } from "@/app/api/auth/[...nextauth]/actions";
+
+const initialAuthenticationResult: AuthenticationResult = {
+  status: "idle",
+  message: "",
+};
 
 const initialRegistrationResult: RegistrationResult = {
   status: "idle",
@@ -74,57 +80,95 @@ export default function AuthForm() {
             onPasswordChange={setPassword}
           />
         ) : (
-          <form action={authenticate} className="grid gap-4">
-            <div className="grid gap-1.5">
-              <label
-                htmlFor="login-email"
-                className="text-sm font-semibold text-slate-300"
-              >
-                Adresse courriel
-              </label>
-              <input
-                id="login-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="nom@exemple.com"
-                className={inputClassName}
-              />
-            </div>
-
-            <div className="grid gap-1.5">
-              <label
-                htmlFor="login-password"
-                className="text-sm font-semibold text-slate-300"
-              >
-                Mot de passe
-              </label>
-              <input
-                id="login-password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="••••••••"
-                className={inputClassName}
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="mt-1 min-h-11 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
-            >
-              Se connecter
-            </button>
-          </form>
+          <LoginForm
+            email={email}
+            password={password}
+            onEmailChange={setEmail}
+            onPasswordChange={setPassword}
+          />
         )}
       </section>
     </main>
+  );
+}
+
+function LoginForm({
+  email,
+  password,
+  onEmailChange,
+  onPasswordChange,
+}: {
+  email: string;
+  password: string;
+  onEmailChange: (email: string) => void;
+  onPasswordChange: (password: string) => void;
+}) {
+  const [state, formAction, pending] = useActionState(
+    authenticate,
+    initialAuthenticationResult,
+  );
+
+  return (
+    <form action={formAction} aria-busy={pending} className="grid gap-4">
+      <div className="grid gap-1.5">
+        <label
+          htmlFor="login-email"
+          className="text-sm font-semibold text-slate-300"
+        >
+          Adresse courriel
+        </label>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(event) => onEmailChange(event.target.value)}
+          placeholder="nom@exemple.com"
+          className={inputClassName}
+        />
+      </div>
+
+      <div className="grid gap-1.5">
+        <label
+          htmlFor="login-password"
+          className="text-sm font-semibold text-slate-300"
+        >
+          Mot de passe
+        </label>
+        <input
+          id="login-password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(event) => onPasswordChange(event.target.value)}
+          placeholder="••••••••"
+          className={inputClassName}
+        />
+      </div>
+
+      {state.status !== "idle" && (
+        <p
+          role="alert"
+          aria-live="polite"
+          aria-atomic="true"
+          className="text-sm leading-5 text-rose-300"
+        >
+          {state.message}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={pending}
+        className="mt-1 min-h-11 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {pending ? "Connexion en cours…" : "Se connecter"}
+      </button>
+    </form>
   );
 }
 

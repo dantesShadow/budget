@@ -7,13 +7,50 @@ import { connectToDatabase } from "@/lib/db";
 import { isValidEmail, normalizeEmail } from "@/lib/email";
 import User, { findUserByEmail } from "@/models/user";
 
-export async function authenticate(formData: FormData) {
+export type AuthenticationResult = {
+  status: "idle" | "invalid" | "error";
+  message: string;
+};
+
+const invalidCredentialsMessage =
+  "Adresse courriel ou mot de passe invalide. Vérifiez vos identifiants et réessayez.";
+
+const authenticationErrorMessage =
+  "La connexion est temporairement indisponible. Réessayez dans quelques instants.";
+
+export async function authenticate(
+  _previousState: AuthenticationResult,
+  formData: FormData,
+): Promise<AuthenticationResult> {
   const email = formData.get("email");
-  await signIn("credentials", {
-    email: typeof email === "string" ? normalizeEmail(email) : "",
-    password: formData.get("password"),
-    redirectTo: "/dashboard",
-  });
+  const password = formData.get("password");
+
+  if (
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    !email.trim() ||
+    !password
+  ) {
+    return { status: "invalid", message: invalidCredentialsMessage };
+  }
+
+  try {
+    await signIn("credentials", {
+      email: normalizeEmail(email),
+      password,
+      redirectTo: "/dashboard",
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return error.type === "CredentialsSignin"
+        ? { status: "invalid", message: invalidCredentialsMessage }
+        : { status: "error", message: authenticationErrorMessage };
+    }
+
+    throw error;
+  }
+
+  return { status: "idle", message: "" };
 }
 
 export type RegistrationResult = {

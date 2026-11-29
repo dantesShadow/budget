@@ -78,4 +78,40 @@ describe("AuthForm", () => {
     expect(formData.get("email")).toBe("test@example.com");
     expect(formData.get("password")).toBe("secret");
   });
+
+  it("affiche une erreur de connexion sans effacer les identifiants", async () => {
+    mocks.authenticate.mockResolvedValue({
+      status: "invalid",
+      message:
+        "Adresse courriel ou mot de passe invalide. Vérifiez vos identifiants et réessayez.",
+    });
+    render(<AuthForm />);
+
+    fireEvent.change(screen.getByLabelText("Adresse courriel"), {
+      target: { value: "test@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Mot de passe"), {
+      target: { value: "wrong-password" },
+    });
+    const form = screen.getByLabelText("Adresse courriel").closest("form");
+    const submitButton = form?.querySelector<HTMLButtonElement>(
+      'button[type="submit"]',
+    );
+    if (!submitButton) throw new Error("Le bouton de connexion est introuvable.");
+    fireEvent.click(submitButton);
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Adresse courriel ou mot de passe invalide. Vérifiez vos identifiants et réessayez.",
+      );
+    });
+    expect(screen.getByLabelText("Adresse courriel")).toHaveProperty(
+      "value",
+      "test@example.com",
+    );
+    expect(screen.getByLabelText("Mot de passe")).toHaveProperty(
+      "value",
+      "wrong-password",
+    );
+  });
 });

@@ -34,10 +34,15 @@ vi.mock("@/app/api/auth/[...nextauth]/auth", () => ({
 import {
   authenticate,
   registerAccount,
+  type AuthenticationResult,
   type RegistrationResult,
 } from "./actions";
 
 const initialState: RegistrationResult = { status: "idle", message: "" };
+const initialAuthenticationState: AuthenticationResult = {
+  status: "idle",
+  message: "",
+};
 
 function createFormData(email?: string, password?: string): FormData {
   const formData = new FormData();
@@ -57,13 +62,65 @@ beforeEach(() => {
 
 describe("registerAccount", () => {
   it("normalise aussi le courriel lors d'une connexion", async () => {
-    await authenticate(createFormData(" Test@Example.com ", "pass"));
+    const result = await authenticate(
+      initialAuthenticationState,
+      createFormData(" Test@Example.com ", "pass"),
+    );
 
     expect(mocks.signIn).toHaveBeenCalledWith("credentials", {
       email: "test@example.com",
       password: "pass",
       redirectTo: "/dashboard",
     });
+    expect(result).toEqual({ status: "idle", message: "" });
+  });
+
+  it("retourne un message générique pour des identifiants invalides", async () => {
+    mocks.signIn.mockRejectedValue(
+      Object.assign(new AuthError("CredentialsSignin"), {
+        type: "CredentialsSignin",
+      }),
+    );
+
+    const result = await authenticate(
+      initialAuthenticationState,
+      createFormData("unknown@example.com", "wrong-password"),
+    );
+
+    expect(result).toEqual({
+      status: "invalid",
+      message:
+        "Adresse courriel ou mot de passe invalide. Vérifiez vos identifiants et réessayez.",
+    });
+    expect(JSON.stringify(result)).not.toContain("unknown@example.com");
+    expect(JSON.stringify(result)).not.toContain("wrong-password");
+  });
+
+  it("signale autrement une erreur Auth.js sans en exposer les détails", async () => {
+    mocks.signIn.mockRejectedValue(new AuthError("internal detail"));
+
+    const result = await authenticate(
+      initialAuthenticationState,
+      createFormData("test@example.com", "pass"),
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message:
+        "La connexion est temporairement indisponible. Réessayez dans quelques instants.",
+    });
+  });
+
+  it("laisse remonter les erreurs de contrôle comme une redirection", async () => {
+    const redirectError = new Error("NEXT_REDIRECT");
+    mocks.signIn.mockRejectedValue(redirectError);
+
+    await expect(
+      authenticate(
+        initialAuthenticationState,
+        createFormData("test@example.com", "pass"),
+      ),
+    ).rejects.toBe(redirectError);
   });
 
   it.each([
