@@ -226,3 +226,36 @@ export async function PUT(
 
   return Response.json(budget);
 }
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    return Response.json({ error: "Authentification requise." }, { status: 401 });
+  }
+
+  const { id } = await params;
+  if (!/^[a-f\d]{24}$/i.test(id)) {
+    return Response.json(
+      { error: "L'identifiant du budget est invalide." },
+      { status: 400 }
+    );
+  }
+
+  const database = await connectToDatabase();
+  const result = await database.connection.collection("budgets").deleteOne({
+    _id: new ObjectId(id),
+    ownerId: userId,
+  });
+
+  if (result.deletedCount === 0) {
+    return Response.json(
+      { error: "Le budget est introuvable." },
+      { status: 404 }
+    );
+  }
+
+  return new Response(null, { status: 204 });
+}

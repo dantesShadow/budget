@@ -11,6 +11,7 @@ export default function LayoutDashboard() {
     budget,
     saveError,
     handleBudgetChange,
+    waitForPendingSaves,
     updateAccountBalance,
     incomes,
     expenses,
@@ -18,7 +19,10 @@ export default function LayoutDashboard() {
 
   return (
     <div className="space-y-6">
-      <BudgetSelecteur onBudgetChange={handleBudgetChange} />
+      <BudgetSelecteur
+        onBudgetChange={handleBudgetChange}
+        beforeDelete={waitForPendingSaves}
+      />
       {budget && (
         <div className="space-y-6">
           <BudgetSummary

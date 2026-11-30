@@ -94,4 +94,36 @@ describe("useBudgetEditor", () => {
       "accountBalance",
     );
   });
+
+  it("vide l’éditeur et ignore une erreur de sauvegarde arrivée après le changement de budget", async () => {
+    let resolveFetch:
+      | ((response: { ok: boolean; status: number }) => void)
+      | undefined;
+    const fetch = vi.fn(
+      () =>
+        new Promise<{ ok: boolean; status: number }>((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const { result } = renderHook(() => useBudgetEditor());
+
+    act(() => {
+      result.current.handleBudgetChange(budget);
+      result.current.updateAccountBalance(150);
+    });
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    act(() => {
+      result.current.handleBudgetChange(null);
+    });
+    expect(result.current.budget).toBeNull();
+
+    await act(async () => {
+      resolveFetch?.({ ok: false, status: 404 });
+    });
+
+    expect(result.current.saveError).toBeNull();
+    expect(result.current.budget).toBeNull();
+  });
 });
