@@ -26,7 +26,26 @@ jobs:
         run: npm run lint
 
       - name: Test
-        run: npm test
+        id: tests
+        run: npm test -- --reporter=default --reporter=json --outputFile=test-results.json
+
+      - name: Publish test summary
+        if: always() && steps.tests.outcome != 'skipped'
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync("test-results.json", "utf8"));
+          const summary = [
+            "## Test summary",
+            "",
+            `- **Result:** ${report.success ? "Passed" : "Failed"}`,
+            `- **Test files:** ${report.testResults.length}`,
+            `- **Tests:** ${report.numPassedTests} passed, ${report.numFailedTests} failed, ${report.numPendingTests} skipped (total ${report.numTotalTests})`,
+            "",
+          ].join("\n");
+
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          NODE
 
       - name: Build
         run: npm run build
