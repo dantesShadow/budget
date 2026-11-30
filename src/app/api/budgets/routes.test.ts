@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => {
     findOne: vi.fn(),
     insertOne: vi.fn(),
     updateOne: vi.fn(),
+    deleteOne: vi.fn(),
   };
   const getCollection = vi.fn(() => collection);
   const database = { connection: { collection: getCollection } };
@@ -28,6 +29,7 @@ vi.mock("@/lib/current-user", () => ({
 }));
 
 import { PUT as updateBudget } from "./[id]/route";
+import { DELETE as deleteBudget } from "./[id]/route";
 import { GET as listBudgets, POST as createBudget } from "./route";
 
 const budgetId = "0123456789abcdef01234567";
@@ -53,6 +55,7 @@ beforeEach(() => {
     insertedId: { toString: () => "new-budget" },
   });
   mocks.collection.updateOne.mockResolvedValue({ matchedCount: 0 });
+  mocks.collection.deleteOne.mockResolvedValue({ deletedCount: 0 });
 });
 
 describe("budget ownership", () => {
@@ -63,9 +66,16 @@ describe("budget ownership", () => {
     const createResponse = await createBudget(
       jsonRequest("/api/budgets", { periodName: "Novembre" }),
     );
+    const deleteResponse = await deleteBudget(
+      new Request(`http://localhost/api/budgets/${budgetId}`, {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ id: budgetId }) },
+    );
 
     expect(listResponse.status).toBe(401);
     expect(createResponse.status).toBe(401);
+    expect(deleteResponse.status).toBe(401);
     expect(mocks.connectToDatabase).not.toHaveBeenCalled();
   });
 
@@ -171,5 +181,52 @@ describe("budget ownership", () => {
       ownerId: "user-1",
     });
     expect(await response.json()).not.toHaveProperty("ownerId");
+  });
+
+  it("rejects an invalid budget id without connecting to the database", async () => {
+    const response = await deleteBudget(
+      new Request("http://localhost/api/budgets/invalid", { method: "DELETE" }),
+      { params: Promise.resolve({ id: "invalid" }) },
+    );
+
+    expect(response.status).toBe(400);
+    expect(mocks.connectToDatabase).not.toHaveBeenCalled();
+    expect(mocks.collection.deleteOne).not.toHaveBeenCalled();
+  });
+
+  it("deletes only the selected budget owned by the authenticated user", async () => {
+    mocks.collection.deleteOne.mockResolvedValue({ deletedCount: 1 });
+
+    const response = await deleteBudget(
+      new Request(`http://localhost/api/budgets/${budgetId}`, {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ id: budgetId }) },
+    );
+
+    expect(response.status).toBe(204);
+    expect(mocks.collection.deleteOne).toHaveBeenCalledOnce();
+    expect(mocks.collection.deleteOne).toHaveBeenCalledWith({
+      _id: new ObjectId(budgetId),
+      ownerId: "user-1",
+    });
+  });
+
+  it("returns not found when the budget is absent or belongs to another user", async () => {
+    const response = await deleteBudget(
+      new Request(`http://localhost/api/budgets/${budgetId}`, {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ id: budgetId }) },
+    );
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: "Le budget est introuvable.",
+    });
+    expect(mocks.collection.deleteOne).toHaveBeenCalledWith({
+      _id: new ObjectId(budgetId),
+      ownerId: "user-1",
+    });
   });
 });

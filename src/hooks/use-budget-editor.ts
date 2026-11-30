@@ -17,9 +17,10 @@ export default function useBudgetEditor() {
   const budgetRef = useRef<Budget | null>(null);
   const saveQueue = useRef(Promise.resolve());
 
-  const handleBudgetChange = useCallback((nextBudget: Budget) => {
+  const handleBudgetChange = useCallback((nextBudget: Budget | null) => {
     budgetRef.current = nextBudget;
     setBudget(nextBudget);
+    setSaveError(null);
   }, []);
 
   const queueSave = useCallback(
@@ -38,9 +39,13 @@ export default function useBudgetEditor() {
             );
           }
 
-          setSaveError(null);
+          if (budgetRef.current?.id === budgetId) {
+            setSaveError(null);
+          }
         })
         .catch((error: unknown) => {
+          if (budgetRef.current?.id !== budgetId) return;
+
           setSaveError(
             error instanceof Error
               ? error.message
@@ -50,6 +55,8 @@ export default function useBudgetEditor() {
     },
     [],
   );
+
+  const waitForPendingSaves = useCallback(() => saveQueue.current, []);
 
   const updatePostes = useCallback(
     (
@@ -137,6 +144,7 @@ export default function useBudgetEditor() {
     budget,
     saveError,
     handleBudgetChange,
+    waitForPendingSaves,
     updateAccountBalance,
     incomes: createPosteActions("incomes"),
     expenses: createPosteActions("expenses"),
