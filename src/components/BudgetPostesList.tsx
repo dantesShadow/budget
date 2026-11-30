@@ -419,6 +419,26 @@ export default function BudgetPostesList({
             >
               Montant à {adjustmentMode === "add" ? "ajouter" : "retirer"}
             </label>
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2 text-sm"
+              aria-live="polite"
+            >
+              <span className="text-slate-400">
+                Nouveau total {isIncome ? "reçu" : "payé"}
+              </span>
+              <strong
+                className={
+                  isIncome
+                    ? "text-emerald-400"
+                    : previewOverBudget
+                      ? "text-rose-400"
+                      : "text-emerald-400"
+                }
+              >
+                {previewAmount.toFixed(2)} $
+              </strong>
+              <span className={previewStatusColor}>{previewStatus}</span>
+            </div>
             <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-[auto_minmax(0,1fr)]">
               <div
                 className="flex rounded-lg border border-slate-700 bg-slate-950 p-1"
@@ -475,29 +495,6 @@ export default function BudgetPostesList({
                 <span className="ml-2 text-sm text-slate-400">$</span>
               </div>
             </div>
-          </div>
-
-          <div
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2 text-sm"
-            aria-live="polite"
-          >
-            <span className="text-slate-400">
-              Nouveau total {isIncome ? "reçu" : "payé"}
-            </span>
-            <strong
-              className={
-                isIncome
-                  ? "text-emerald-400"
-                  : previewOverBudget
-                    ? "text-rose-400"
-                    : "text-emerald-400"
-              }
-            >
-              {previewAmount.toFixed(2)} $
-            </strong>
-            <span className={previewStatusColor}>
-              {previewStatus}
-            </span>
           </div>
 
           {adjustmentError && (

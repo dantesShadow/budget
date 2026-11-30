@@ -285,6 +285,17 @@ describe("ajustement des montants", () => {
 
     expect(screen.getByText("170.00 $")).toBeTruthy();
     expect(within(dialog).getByText("Dépassé")).toBeTruthy();
+    const amountLabel = within(dialog).getByText("Montant à ajouter");
+    const previewLabel = within(dialog).getByText("Nouveau total payé");
+    const amountInput = within(dialog).getByLabelText("Montant à ajouter");
+    expect(
+      amountLabel.compareDocumentPosition(previewLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      previewLabel.compareDocumentPosition(amountInput) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     const form = dialog.querySelector("form");
     if (!form) throw new Error("Le formulaire d’ajustement est introuvable.");
