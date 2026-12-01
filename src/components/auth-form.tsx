@@ -30,7 +30,7 @@ export default function AuthForm() {
   const registering = mode === "register";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 p-4 font-sans text-slate-100">
+    <main className="flex flex-1 items-center justify-center bg-slate-950 p-4 font-sans text-slate-100">
       <section className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl sm:p-8">
         <div
           className="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1"

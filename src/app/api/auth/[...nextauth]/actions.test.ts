@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   findUserByEmail: vi.fn(),
   hash: vi.fn(),
   signIn: vi.fn(),
+  signOut: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -28,11 +29,12 @@ vi.mock("next-auth", () => ({
 }));
 vi.mock("@/app/api/auth/[...nextauth]/auth", () => ({
   signIn: mocks.signIn,
-  signOut: vi.fn(),
+  signOut: mocks.signOut,
 }));
 
 import {
   authenticate,
+  handleSignOut,
   registerAccount,
   type AuthenticationResult,
   type RegistrationResult,
@@ -58,6 +60,22 @@ beforeEach(() => {
   mocks.createUser.mockResolvedValue({});
   mocks.hash.mockImplementation(async (password: string) => `hashed:${password}`);
   mocks.signIn.mockResolvedValue(undefined);
+  mocks.signOut.mockResolvedValue(undefined);
+});
+
+describe("handleSignOut", () => {
+  it("termine la session et redirige vers la page d’accueil", async () => {
+    await handleSignOut();
+
+    expect(mocks.signOut).toHaveBeenCalledWith({ redirectTo: "/" });
+  });
+
+  it("laisse remonter l’erreur de redirection de NextAuth", async () => {
+    const redirectError = new Error("NEXT_REDIRECT");
+    mocks.signOut.mockRejectedValue(redirectError);
+
+    await expect(handleSignOut()).rejects.toBe(redirectError);
+  });
 });
 
 describe("registerAccount", () => {
