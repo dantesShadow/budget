@@ -4,6 +4,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { connection } from "next/server";
 import { auth } from "@/app/api/auth/[...nextauth]/auth";
 import AppHeader from "@/components/app-header";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -33,6 +35,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SessionHeader />
         </Suspense>
         {children}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
