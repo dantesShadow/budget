@@ -1,5 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { connection } from "next/server";
+import { auth } from "@/app/api/auth/[...nextauth]/auth";
+import AppHeader from "@/components/app-header";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -27,10 +31,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <Suspense fallback={<AppHeader session={null} />}>
+          <SessionHeader />
+        </Suspense>
         {children}
         <Analytics />
         <SpeedInsights />
       </body>
     </html>
   );
+}
+
+async function SessionHeader() {
+  await connection();
+  const session = await auth();
+  return <AppHeader session={session} />;
 }

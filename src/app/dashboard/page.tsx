@@ -7,12 +7,10 @@ import LayoutDashboard from "@/components/layout-dashboard";
 
 export default function DashboardPage() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans pb-12">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        <Suspense fallback={<p role="status">Chargement du tableau de bord...</p>}>
-          <AuthenticatedDashboard />
-        </Suspense>
-      </main>
+    <div className="flex-1 bg-slate-950 pb-12 font-sans text-slate-100">
+      <Suspense fallback={null}>
+        <AuthenticatedDashboard />
+      </Suspense>
     </div>
   );
 }
@@ -25,5 +23,9 @@ async function AuthenticatedDashboard() {
     redirect("/");
   }
 
-  return <LayoutDashboard />;
+  return (
+    <main className="mx-auto mt-6 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <LayoutDashboard />
+    </main>
+  );
 }
